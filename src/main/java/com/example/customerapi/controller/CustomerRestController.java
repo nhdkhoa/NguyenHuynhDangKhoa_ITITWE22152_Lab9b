@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -27,9 +28,7 @@ public class CustomerRestController {
         this.customerService = customerService;
     }
 
-    // ----------------- GET ALL + PAGINATION + SORTING (Exercise 6) -----------------
-    // Ví dụ test:
-    // GET /api/customers?page=0&size=5&sortBy=fullName&sortDir=asc
+    // GET ALL + PAGINATION + SORTING
     @GetMapping
     public ResponseEntity<Map<String, Object>> getAllCustomers(
             @RequestParam(defaultValue = "0") int page,
@@ -51,33 +50,24 @@ public class CustomerRestController {
         return ResponseEntity.ok(response);
     }
 
-    // ----------------- READ BY ID (Part A) -----------------
-
     @GetMapping("/{id}")
     public ResponseEntity<CustomerResponseDTO> getCustomerById(@PathVariable Long id) {
         CustomerResponseDTO customer = customerService.getCustomerById(id);
         return ResponseEntity.ok(customer);
     }
 
-    // ----------------- SEARCH & FILTER (Exercise 5) -----------------
-
-    // GET /api/customers/search?keyword=john
     @GetMapping("/search")
-    public ResponseEntity<List<CustomerResponseDTO>> searchCustomers(
-            @RequestParam String keyword) {
+    public ResponseEntity<List<CustomerResponseDTO>> searchCustomers(@RequestParam String keyword) {
         List<CustomerResponseDTO> customers = customerService.searchCustomers(keyword);
         return ResponseEntity.ok(customers);
     }
 
-    // GET /api/customers/status/ACTIVE
     @GetMapping("/status/{status}")
-    public ResponseEntity<List<CustomerResponseDTO>> getCustomersByStatus(
-            @PathVariable String status) {
+    public ResponseEntity<List<CustomerResponseDTO>> getCustomersByStatus(@PathVariable String status) {
         List<CustomerResponseDTO> customers = customerService.getCustomersByStatus(status);
         return ResponseEntity.ok(customers);
     }
 
-    // GET /api/customers/advanced-search?name=...&email=...&status=ACTIVE
     @GetMapping("/advanced-search")
     public ResponseEntity<List<CustomerResponseDTO>> advancedSearch(
             @RequestParam(required = false) String name,
@@ -89,19 +79,17 @@ public class CustomerRestController {
         return ResponseEntity.ok(customers);
     }
 
-    // ----------------- CREATE (Part A) -----------------
-
+    // CREATE - ADMIN only
     @PostMapping
-    public ResponseEntity<CustomerResponseDTO> createCustomer(
-            @Valid @RequestBody CustomerRequestDTO requestDTO) {
-
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<CustomerResponseDTO> createCustomer(@Valid @RequestBody CustomerRequestDTO requestDTO) {
         CustomerResponseDTO created = customerService.createCustomer(requestDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
-    // ----------------- FULL UPDATE (PUT) -----------------
-
+    // FULL UPDATE - ADMIN only
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CustomerResponseDTO> updateCustomer(
             @PathVariable Long id,
             @Valid @RequestBody CustomerRequestDTO requestDTO) {
@@ -110,9 +98,9 @@ public class CustomerRestController {
         return ResponseEntity.ok(updated);
     }
 
-    // ----------------- PARTIAL UPDATE (PATCH - Exercise 7) -----------------
-
+    // PARTIAL UPDATE - ADMIN only
     @PatchMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CustomerResponseDTO> partialUpdateCustomer(
             @PathVariable Long id,
             @RequestBody CustomerUpdateDTO updateDTO) {
@@ -122,9 +110,9 @@ public class CustomerRestController {
         return ResponseEntity.ok(updated);
     }
 
-    // ----------------- DELETE -----------------
-
+    // DELETE - ADMIN only
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, String>> deleteCustomer(@PathVariable Long id) {
         customerService.deleteCustomer(id);
         Map<String, String> response = new HashMap<>();
