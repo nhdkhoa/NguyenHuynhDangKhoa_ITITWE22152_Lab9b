@@ -57,16 +57,28 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler)
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth
+                                .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error").permitAll()
 
-                        // public
-                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/logout").permitAll()
+                        // PUBLIC endpoints
+                        .requestMatchers(
+                                "/api/auth/login",
+                                "/api/auth/register",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password",
+                                "/api/auth/refresh"
+                        ).permitAll()
 
-                        // must login
-                        .requestMatchers("/api/auth/me").authenticated()
+                        // everything else under /api/auth requires login (me, change-password, logout)
+                        .requestMatchers("/api/auth/**").authenticated()
 
-                        // customers
+                        // user profile
+                        .requestMatchers("/api/users/**").authenticated()
+
+                        // admin
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                        // customers (same as 9A)
                         .requestMatchers(HttpMethod.GET, "/api/customers/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/customers/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/customers/**").hasRole("ADMIN")
@@ -75,6 +87,7 @@ public class SecurityConfig {
 
                         .anyRequest().authenticated()
                 )
+
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .httpBasic(httpBasic -> httpBasic.disable())

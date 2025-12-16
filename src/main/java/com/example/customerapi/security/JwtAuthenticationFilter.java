@@ -34,7 +34,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 String username = tokenProvider.getUsernameFromToken(jwt);
 
-                UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
+                                UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
+
+                if (!userDetails.isEnabled()) {
+                    // user bị deactivate => coi như chưa login
+                    SecurityContextHolder.clearContext();
+                    filterChain.doFilter(request, response);
+                    return;
+                }
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
@@ -42,6 +49,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                 null,
                                 userDetails.getAuthorities()
                         );
+
 
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
